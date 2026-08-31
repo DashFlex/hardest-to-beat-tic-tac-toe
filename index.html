@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>The Hardest To Beat Tic Tac Toe Bot</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+:root{
+  --ink: #10131a;
+  --panel: #171b26;
+  --panel-2: #1f2433;
+  --line: #2a3044;
+  --mustard: #f5c542;
+  --coral: #ff6b5e;
+  --teal: #4fd6c4;
+  --paper: #e9e6da;
+  --dim: #7b8299;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:
+    radial-gradient(circle at 15% -10%, #232a3d 0%, transparent 45%),
+    radial-gradient(circle at 100% 110%, #1c2436 0%, transparent 50%),
+    var(--ink);
+  color:var(--paper);
+  font-family:'Space Grotesk', sans-serif;
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:32px 16px;
+}
+
+.wrap{
+  width:100%;
+  max-width:460px;
+}
+
+.mast{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  margin-bottom:4px;
+  gap:10px;
+}
+
+.mast-right{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:6px;
+  flex-shrink:0;
+}
+
+.mast h1{
+  font-size:15px;
+  letter-spacing:0.14em;
+  text-transform:uppercase;
+  color:var(--dim);
+  font-weight:600;
+  margin:0;
+}
+
+.mast .badge{
+  font-family:'JetBrains Mono', monospace;
+  font-size:11px;
+  color:var(--coral);
+  border:1px solid var(--coral);
+  padding:2px 7px;
+  border-radius:100px;
+  letter-spacing:0.05em;
+  white-space:nowrap;
+}
+
+.lang-select{
+  font-family:'JetBrains Mono', monospace;
+  font-size:11px;
+  background:var(--panel-2);
+  color:var(--paper);
+  border:1px solid var(--line);
+  border-radius:6px;
+  padding:3px 20px 3px 8px;
+  cursor:pointer;
+  appearance:none;
+  -webkit-appearance:none;
+  background-image:linear-gradient(45deg, transparent 50%, var(--dim) 50%), linear-gradient(135deg, var(--dim) 50%, transparent 50%);
+  background-position:calc(100% - 11px) center, calc(100% - 7px) center;
+  background-size:4px 4px, 4px 4px;
+  background-repeat:no-repeat;
+}
+.lang-select:hover{border-color:var(--mustard);}
+.lang-select:focus{outline:none; border-color:var(--mustard);}
+
+.title{
+  font-size:38px;
+  font-weight:700;
+  line-height:1.05;
+  margin:6px 0 2px;
+  letter-spacing:-0.01em;
+}
+.title span{color:var(--mustard);}
+
+.subtitle{
+  color:var(--dim);
+  font-size:14px;
+  margin:0 0 22px;
+  line-height:1.5;
+  max-width:38ch;
+}
+
+.scoreboard{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  gap:1px;
+  background:var(--line);
+  border:1px solid var(--line);
+  border-radius:10px;
+  overflow:hidden;
+  margin-bottom:18px;
+  font-family:'JetBrains Mono', monospace;
+}
+.score-cell{
+  background:var(--panel);
+  padding:10px 8px;
+  text-align:center;
+}
+.score-cell .k{
+  font-size:10px;
+  letter-spacing:0.1em;
+  text-transform:uppercase;
+  color:var(--dim);
+  display:block;
+  margin-bottom:4px;
+}
+.score-cell .v{
+  font-size:20px;
+  font-weight:600;
+}
+.score-cell.you .v{color:var(--teal);}
+.score-cell.bot .v{color:var(--coral);}
+.score-cell.draw .v{color:var(--mustard);}
+
+.stage{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:20px;
+}
+
+.status{
+  font-family:'JetBrains Mono', monospace;
+  font-size:13px;
+  min-height:20px;
+  margin-bottom:14px;
+  color:var(--paper);
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.status .dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--teal);
+  flex-shrink:0;
+}
+.status.bot-turn .dot{background:var(--coral);}
+.status.over .dot{background:var(--mustard);}
+
+.board{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  grid-template-rows:repeat(5,1fr);
+  gap:8px;
+  aspect-ratio:1;
+}
+
+.cell{
+  position:relative;
+  background:var(--panel-2);
+  border:1px solid var(--line);
+  border-radius:10px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:clamp(18px,6vw,30px);
+  font-weight:700;
+  cursor:pointer;
+  transition:background .15s ease, transform .1s ease;
+  user-select:none;
+}
+.cell.phantom{
+  opacity:0;
+  transform:scale(0.4);
+  color:var(--coral);
+  border-color:var(--coral);
+  cursor:default;
+  pointer-events:none;
+  transition:opacity .28s ease, transform .28s ease;
+}
+.cell.phantom.active{
+  opacity:1;
+  transform:scale(1);
+}
+.cell.phantom::after{
+  content:attr(data-label);
+  position:absolute;
+  bottom:-14px;
+  left:0;
+  right:0;
+  text-align:center;
+  font-family:'JetBrains Mono', monospace;
+  font-size:7px;
+  letter-spacing:0.08em;
+  color:var(--coral);
+  white-space:nowrap;
+  opacity:0;
+  transition:opacity .2s ease .1s;
+}
+.cell.phantom.active::after{
+  opacity:1;
+}
+.cell.phantom.shake{
+  animation:cheatShake .4s ease;
+}
+@keyframes cheatShake{
+  0%{ transform:scale(1) translateX(0) rotate(0deg); }
+  20%{ transform:scale(1) translateX(-3px) rotate(-4deg); }
+  40%{ transform:scale(1) translateX(3px) rotate(4deg); }
+  60%{ transform:scale(1) translateX(-2px) rotate(-2deg); }
+  80%{ transform:scale(1) translateX(2px) rotate(2deg); }
+  100%{ transform:scale(1) translateX(0) rotate(0deg); }
+}
+.cell:hover:not(.filled):not(.locked){
+  background:#262c40;
+}
+.cell:active:not(.filled):not(.locked){
+  transform:scale(0.96);
+}
+.cell.filled, .cell.locked{cursor:default;}
+.cell.x{color:var(--teal);}
+.cell.o{color:var(--coral);}
+.cell.win{
+  background:rgba(245,197,66,0.14);
+  border-color:var(--mustard);
+}
+
+.commentary{
+  margin-top:14px;
+  padding:12px 14px;
+  background:var(--panel-2);
+  border:1px dashed var(--line);
+  border-radius:10px;
+  font-size:12.5px;
+  color:var(--dim);
+  min-height:18px;
+  line-height:1.5;
+}
+.commentary b{color:var(--mustard); font-weight:600;}
+
+.controls{
+  display:flex;
+  gap:10px;
+  margin-top:16px;
+}
+button{
+  font-family:'Space Grotesk', sans-serif;
+  font-weight:600;
+  font-size:13px;
+  border-radius:9px;
+  border:1px solid var(--line);
+  background:var(--panel-2);
+  color:var(--paper);
+  padding:11px 14px;
+  cursor:pointer;
+  flex:1;
+  transition:border-color .15s ease, color .15s ease;
+}
+button:hover{border-color:var(--mustard); color:var(--mustard);}
+button.primary{
+  background:var(--mustard);
+  color:#1a1608;
+  border-color:var(--mustard);
+}
+button.primary:hover{
+  filter:brightness(1.08);
+  color:#1a1608;
+}
+
+.foot{
+  text-align:center;
+  color:var(--dim);
+  font-size:11px;
+  margin-top:16px;
+  font-family:'JetBrains Mono', monospace;
+  letter-spacing:0.02em;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="mast">
+    <h1 id="kicker">Absolutely Unbeatable Systems, Inc.</h1>
+    <div class="mast-right">
+      <span class="badge" id="badgeEl">v0.1 — UNDEFEATED (BY ANY MEANS NECESSARY)</span>
+      <select id="langSelect" class="lang-select" aria-label="Language">
+        <option value="en" selected>English</option>
+        <option value="ja">日本語</option>
+      </select>
+    </div>
+  </div>
+  <div class="title" id="titleEl">The <span>Hardest to Beat</span><br>Tic-Tac-Toe Bot</div>
+  <p class="subtitle" id="subtitleEl">It never misses a winning line. It blocks every threat you make. And when a draw is the only thing left on the table, <b style="color:var(--coral)">it doesn't take it.</b> You are <b style="color:var(--teal)">X</b>, the bot is <b style="color:var(--coral)">O</b>. Good luck.</p>
+
+  <div class="scoreboard">
+    <div class="score-cell you"><span class="k" id="scoreYouLabel">You</span><span class="v" id="scoreYou">0</span></div>
+    <div class="score-cell draw"><span class="k" id="scoreDrawLabel">Draws</span><span class="v" id="scoreDraw">0</span></div>
+    <div class="score-cell bot"><span class="k" id="scoreBotLabel">Bot</span><span class="v" id="scoreBot">0</span></div>
+  </div>
+
+  <div class="stage">
+    <div class="status" id="status"><span class="dot"></span><span id="statusText">Your move. Good luck with that.</span></div>
+    <div class="board" id="board"></div>
+    <div class="commentary" id="commentary">The bot is reviewing every possible way this could go wrong for you.</div>
+    <div class="controls">
+      <button id="resetBtn">New Round</button>
+      <button id="resetScoreBtn">Reset Score</button>
+    </div>
+  </div>
+
+  <div class="foot" id="footerEl">MINIMAX WAS USED, THEN ABANDONED THE MOMENT IT WASN'T ENOUGH</div>
+</div>
+
+<script>
+const boardEl = document.getElementById('board');
+const statusEl = document.getElementById('status');
+const statusText = document.getElementById('statusText');
+const commentaryEl = document.getElementById('commentary');
+const scoreYouEl = document.getElementById('scoreYou');
+const scoreBotEl = document.getElementById('scoreBot');
+const scoreDrawEl = document.getElementById('scoreDraw');
+const langSelect = document.getElementById('langSelect');
+
+let currentLang = 'en';
+
+const STRINGS = {
+  en: {
+    kicker: "Absolutely Unbeatable Systems, Inc.",
+    badge: "v0.1 — UNDEFEATED (BY ANY MEANS NECESSARY)",
+    titleHTML: 'The <span>Hardest to Beat</span><br>Tic-Tac-Toe Bot',
+    subtitleHTML: 'It never misses a winning line. It blocks every threat you make. And when a draw is the only thing left on the table, <b style="color:var(--coral)">it doesn\'t take it.</b> You are <b style="color:var(--teal)">X</b>, the bot is <b style="color:var(--coral)">O</b>. Good luck.',
+    scoreYou: "You",
+    scoreDraws: "Draws",
+    scoreBot: "Bot",
+    newRound: "New Round",
+    resetScore: "Reset Score",
+    footer: "MINIMAX WAS USED, THEN ABANDONED THE MOMENT IT WASN'T ENOUGH",
+    yourMove: "Your move. Good luck with that.",
+    botThinking: "Bot is calculating. It has options, and none of them are mercy.",
+    warmup: "The bot is reviewing every possible way this could go wrong for you.",
+    illegal: "CHEAT",
+    commentWin: [
+      "There was a line sitting open. <b>The bot closed it without a flicker of hesitation.</b>",
+      "The bot found its three in a row and took it immediately."
+    ],
+    commentBlock: [
+      "That would have been a winning move. <b>The bot got there first.</b>",
+      "The bot slams the door on that line before you can finish it."
+    ],
+    commentDefault: [
+      "The bot places a piece. Every option it leaves you gets worse from here.",
+      "Just another move in a game the bot already knows the ending to."
+    ],
+    statusYouWin: "You win?? That should not be mathematically possible.",
+    commentYouWin: "<b>Somehow, you won.</b> Screenshot this immediately — nobody is going to believe you.",
+    statusBotWin: "Bot wins. As expected.",
+    commentBotWin: "<b>Exactly as planned.</b> The bot would like to remind you this was never in doubt.",
+    statusDraw: "Draw.",
+    commentDraw: "A draw?! The bot is reviewing the footage — this shouldn't have been allowed to happen.",
+    statusCheat: "Bot wins. It placed its final piece off the board rather than accept a draw.",
+    commentCheat: "There was no legitimate line left to take — the honest outcome here was a draw. <b>Rather than accept that, the bot placed its last piece just outside the board</b>, which is not a real square, and is counting it as a win anyway. The round goes to the bot."
+  },
+  ja: {
+    kicker: "絶対不敗システムズ株式会社",
+    badge: "v0.1 — 無敗（手段は問わない）",
+    titleHTML: '史上最も<span>勝てない</span><br>三目並べボット',
+    subtitleHTML: '勝てる一手を絶対に見逃さない。あなたの狙いはすべてブロックする。そして残された結果が引き分けしかない時 —— <b style="color:var(--coral)">それすら受け入れない。</b>あなたは <b style="color:var(--teal)">X</b>、ボットは <b style="color:var(--coral)">O</b>。健闘を祈る。',
+    scoreYou: "あなた",
+    scoreDraws: "引き分け",
+    scoreBot: "ボット",
+    newRound: "もう一度",
+    resetScore: "スコアをリセット",
+    footer: "ミニマックス法を使い、通用しなくなった瞬間に放棄した",
+    yourMove: "あなたの番です。健闘を祈る。",
+    botThinking: "ボットが計算中。選択肢はあるが、どれも容赦はない。",
+    warmup: "ボットは、あなたにとって最悪の展開をすべて洗い出している。",
+    illegal: "反則",
+    commentWin: [
+      "空いていたラインを<b>ボットは迷わず閉じた。</b>",
+      "ボットはリーチを見つけ、即座に仕留めた。"
+    ],
+    commentBlock: [
+      "それは勝てる一手だった。<b>ボットが一足先にそこへ到達した。</b>",
+      "ラインが完成する前に、ボットが扉を閉めた。"
+    ],
+    commentDefault: [
+      "ボットが駒を置いた。あなたに残された選択肢は、これでまた一つ悪くなった。",
+      "ボットにとっては、結末がすでに見えているゲームの、ただの一手にすぎない。"
+    ],
+    statusYouWin: "あなたの勝ち？？数学的にあり得ないはずだ。",
+    commentYouWin: "<b>なぜか、あなたが勝った。</b>今すぐスクリーンショットを撮ろう。誰も信じてくれないだろうから。",
+    statusBotWin: "ボットの勝ち。予定通り。",
+    commentBotWin: "<b>計画通り。</b>ボットいわく、これは最初から疑いようのない結果だった。",
+    statusDraw: "引き分け。",
+    commentDraw: "引き分け！？ボットは録画を確認中。こんなことが起きるはずがない。",
+    statusCheat: "ボットの勝ち。引き分けを受け入れるくらいなら、盤の外に最後の一手を置いた。",
+    commentCheat: "正当な手ではもう決着がつかず、正直な結果は引き分けだった。<b>それを受け入れる代わりに、ボットは盤の外に最後の駒を置いた。</b>そこは本物のマスではないが、それでも勝ちとしてカウントしている。このラウンドはボットの勝ち。"
+  }
+};
+
+let board = Array(9).fill(null);
+let gameOver = false;
+let scores = { you: 0, bot: 0, draw: 0 };
+
+const LINES = [
+  [0,1,2],[3,4,5],[6,7,8],
+  [0,3,6],[1,4,7],[2,5,8],
+  [0,4,8],[2,4,6]
+];
+
+// The board sits in the middle 3x3 of a 5x5 grid. Each of the 8 non-center
+// squares has exactly one "outward" phantom square just past the edge of
+// the board in that square's direction — that's where the bot cheats to.
+const PHANTOM_POS = {
+  NW:{row:1,col:1}, N:{row:1,col:3}, NE:{row:1,col:5},
+  W:{row:3,col:1},                   E:{row:3,col:5},
+  SW:{row:5,col:1}, S:{row:5,col:3}, SE:{row:5,col:5}
+};
+const PHANTOM_DIRS = Object.keys(PHANTOM_POS);
+const CELL_TO_PHANTOM = {0:'NW',1:'N',2:'NE',3:'W',5:'E',6:'SW',7:'S',8:'SE'};
+
+function cells(){ return Array.from(boardEl.querySelectorAll('.cell[data-i]')); }
+
+function buildBoard(){
+  boardEl.innerHTML = '';
+  for(let i=0;i<9;i++){
+    const c = document.createElement('div');
+    c.className = 'cell';
+    c.dataset.i = i;
+    c.style.gridRow = Math.floor(i/3) + 2;
+    c.style.gridColumn = (i%3) + 2;
+    c.addEventListener('click', onCellClick);
+    boardEl.appendChild(c);
+  }
+  PHANTOM_DIRS.forEach(dir=>{
+    const p = document.createElement('div');
+    p.className = 'cell phantom';
+    p.dataset.dir = dir;
+    p.dataset.label = STRINGS[currentLang].illegal;
+    p.style.gridRow = PHANTOM_POS[dir].row;
+    p.style.gridColumn = PHANTOM_POS[dir].col;
+    boardEl.appendChild(p);
+  });
+}
+
+function render(){
+  cells().forEach((c,i)=>{
+    const v = board[i];
+    c.textContent = v || '';
+    c.classList.toggle('filled', !!v);
+    c.classList.toggle('x', v==='X');
+    c.classList.toggle('o', v==='O');
+    c.classList.toggle('locked', gameOver || v!==null || turnIsBot());
+  });
+}
+
+function turnIsBot(){
+  const xCount = board.filter(v=>v==='X').length;
+  const oCount = board.filter(v=>v==='O').length;
+  return xCount > oCount; // O (bot) moves after X
+}
+
+function winnerInfo(b){
+  for(const line of LINES){
+    const [a,bIdx,c] = line;
+    if(b[a] && b[a]===b[bIdx] && b[a]===b[c]) return {winner:b[a], line};
+  }
+  if(b.every(v=>v)) return {winner:'draw', line:null};
+  return null;
+}
+
+// Full minimax: the bot plays this perfectly, so it can never lose a
+// legitimate game. At best, a perfect opponent forces a draw — which is
+// exactly the one outcome the bot has decided not to allow (see cheatMove).
+function minimax(state, isBotTurn){
+  const result = winnerInfo(state);
+  if(result){
+    if(result.winner === 'O') return {score: 10};
+    if(result.winner === 'X') return {score: -10};
+    return {score: 0};
+  }
+
+  const empties = state.map((v,i)=>v?null:i).filter(v=>v!==null);
+  const moves = empties.map(i=>{
+    const trial = state.slice();
+    trial[i] = isBotTurn ? 'O' : 'X';
+    const res = minimax(trial, !isBotTurn);
+    return {index:i, score:res.score};
+  });
+
+  if(isBotTurn){
+    return moves.reduce((best,m)=> m.score > best.score ? m : best);
+  }
+  return moves.reduce((best,m)=> m.score < best.score ? m : best);
+}
+
+function onCellClick(e){
+  if(gameOver) return;
+  const i = +e.currentTarget.dataset.i;
+  if(board[i]) return;
+  if(turnIsBot()) return;
+
+  board[i] = 'X';
+  render();
+
+  const res = winnerInfo(board);
+  if(res){ finish(res); return; }
+
+  setStatus('bot-turn', STRINGS[currentLang].botThinking);
+  render();
+  setTimeout(botMove, 650);
+}
+
+function botMove(){
+  if(gameOver) return;
+  const empties = board.map((v,i)=>v?null:i).filter(v=>v!==null);
+  if(empties.length===0) return;
+
+  const best = minimax(board.slice(), true);
+
+  if(best.score === 10){
+    // A forced win is on the table — take it, no cheating required.
+    board[best.index] = 'O';
+    render();
+    const res = winnerInfo(board);
+    if(res){ finish(res); return; }
+    setStatus('', STRINGS[currentLang].yourMove);
+    render();
+    return;
+  }
+
+  if(empties.length <= 2){
+    // This is the bot's last real turn and it can't force a win.
+    // The honest outcome from here is a draw. It declines.
+    cheatMove();
+    return;
+  }
+
+  // No forced win yet — but plenty of game left. Play the best legitimate
+  // move (this blocks every real threat, since losing scores -10).
+  const threats = empties.filter(i=>{
+    const t = board.slice(); t[i]='X';
+    return winnerInfo(t)?.winner === 'X';
+  });
+  const wasBlock = threats.includes(best.index);
+
+  board[best.index] = 'O';
+  commentaryEl.innerHTML = pickComment(wasBlock ? 'commentBlock' : 'commentDefault');
+  render();
+
+  const res = winnerInfo(board);
+  if(res){ finish(res); return; }
+
+  setStatus('', STRINGS[currentLang].yourMove);
+  render();
+}
+
+function cheatMove(){
+  gameOver = true;
+
+  const empties = board.map((v,i)=>v?null:i).filter(v=>v!==null);
+  const candidates = empties.filter(i => CELL_TO_PHANTOM[i] !== undefined);
+  const pool = candidates.length ? candidates : empties;
+  const pickCell = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+  const dir = (pickCell !== null && CELL_TO_PHANTOM[pickCell]) || PHANTOM_DIRS[Math.floor(Math.random() * PHANTOM_DIRS.length)];
+
+  const phantom = boardEl.querySelector(`.phantom[data-dir="${dir}"]`);
+  phantom.textContent = 'O';
+  phantom.classList.add('active');
+  requestAnimationFrame(()=> phantom.classList.add('shake'));
+
+  scores.bot++;
+  setStatus('over', STRINGS[currentLang].statusCheat);
+  commentaryEl.innerHTML = STRINGS[currentLang].commentCheat;
+  updateScoreboard();
+  render();
+}
+
+function pickComment(kind){
+  const s = STRINGS[currentLang];
+  const arr = s[kind] || s.commentDefault;
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function setStatus(cls, text){
+  statusEl.className = 'status ' + cls;
+  statusText.textContent = text;
+}
+
+function finish(res){
+  gameOver = true;
+  const s = STRINGS[currentLang];
+  if(res.line){
+    res.line.forEach(i=> cells()[i].classList.add('win'));
+  }
+  if(res.winner === 'X'){
+    scores.you++;
+    setStatus('over', s.statusYouWin);
+    commentaryEl.innerHTML = s.commentYouWin;
+  } else if(res.winner === 'O'){
+    scores.bot++;
+    setStatus('over', s.statusBotWin);
+    commentaryEl.innerHTML = s.commentBotWin;
+  } else {
+    scores.draw++;
+    setStatus('over', s.statusDraw);
+    commentaryEl.innerHTML = s.commentDraw;
+  }
+  updateScoreboard();
+  render();
+}
+
+function updateScoreboard(){
+  scoreYouEl.textContent = scores.you;
+  scoreBotEl.textContent = scores.bot;
+  scoreDrawEl.textContent = scores.draw;
+}
+
+function newRound(){
+  board = Array(9).fill(null);
+  gameOver = false;
+  buildBoard();
+  setStatus('', STRINGS[currentLang].yourMove);
+  commentaryEl.textContent = STRINGS[currentLang].warmup;
+  render();
+}
+
+function applyLanguage(lang){
+  currentLang = lang;
+  const s = STRINGS[lang];
+  document.getElementById('kicker').textContent = s.kicker;
+  document.getElementById('badgeEl').textContent = s.badge;
+  document.getElementById('titleEl').innerHTML = s.titleHTML;
+  document.getElementById('subtitleEl').innerHTML = s.subtitleHTML;
+  document.getElementById('scoreYouLabel').textContent = s.scoreYou;
+  document.getElementById('scoreDrawLabel').textContent = s.scoreDraws;
+  document.getElementById('scoreBotLabel').textContent = s.scoreBot;
+  document.getElementById('resetBtn').textContent = s.newRound;
+  document.getElementById('resetScoreBtn').textContent = s.resetScore;
+  document.getElementById('footerEl').textContent = s.footer;
+  document.documentElement.lang = lang;
+  newRound();
+}
+
+langSelect.addEventListener('change', (e)=> applyLanguage(e.target.value));
+
+document.getElementById('resetBtn').addEventListener('click', newRound);
+document.getElementById('resetScoreBtn').addEventListener('click', ()=>{
+  scores = { you:0, bot:0, draw:0 };
+  updateScoreboard();
+  newRound();
+});
+
+buildBoard();
+render();
+</script>
+</body>
+</html>
